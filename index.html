@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>영진전문대학교</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; color: #222; line-height: 1.6; }
+  a { color: inherit; text-decoration: none; }
+  header { background: #0b3d91; color: #fff; position: sticky; top: 0; z-index: 10; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
+  .top { display: flex; justify-content: space-between; align-items: center; height: 70px; }
+  .logo { font-size: 22px; font-weight: 700; }
+  nav ul { display: flex; list-style: none; gap: 24px; }
+  nav a:hover { text-decoration: underline; }
+  .hero { background: linear-gradient(135deg, #0b3d91, #1e6fd9); color: #fff; padding: 110px 0; text-align: center; }
+  .hero h1 { font-size: 40px; margin-bottom: 16px; }
+  .hero p { font-size: 18px; opacity: .9; margin-bottom: 28px; }
+  .btn { display: inline-block; background: #fff; color: #0b3d91; padding: 12px 28px; border-radius: 6px; font-weight: 700; }
+  section { padding: 70px 0; }
+  section h2 { font-size: 28px; margin-bottom: 28px; text-align: center; color: #0b3d91; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
+  .card { border: 1px solid #e3e8f0; border-radius: 10px; padding: 26px; background: #fafbfd; }
+  .card h3 { margin-bottom: 10px; color: #0b3d91; }
+  .notice li { list-style: none; padding: 12px 0; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; }
+  .notice ul { max-width: 760px; margin: 0 auto; }
+  .gray { background: #f3f6fb; }
+  .contact p { text-align: center; margin: 6px 0; }
+  footer { background: #1b1f27; color: #bbb; padding: 30px 0; font-size: 14px; text-align: center; }
+  @media (max-width: 700px) { nav ul { display: none; } .hero h1 { font-size: 28px; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap top">
+    <div class="logo">영진전문대학교</div>
+    <nav>
+      <ul>
+        <li><a href="#about">대학소개</a></li>
+        <li><a href="#academics">학과안내</a></li>
+        <li><a href="#admission">입학안내</a></li>
+        <li><a href="#notice">공지사항</a></li>
+        <li><a href="#contact">찾아오시는 길</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <h1>미래를 준비하는 실무 중심 대학</h1>
+    <p>영진전문대학교에 오신 것을 환영합니다.</p>
+    <a class="btn" href="#admission">입학 상담 신청</a>
+  </div>
+</div>
+
+<section id="about">
+  <div class="wrap">
+    <h2>대학 소개</h2>
+    <div class="grid">
+      <div class="card"><h3>건학이념</h3><p>[건학이념 문구 입력]</p></div>
+      <div class="card"><h3>교육목표</h3><p>[교육목표 문구 입력]</p></div>
+      <div class="card"><h3>캠퍼스</h3><p>[캠퍼스 소개 입력]</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="academics" class="gray">
+  <div class="wrap">
+    <h2>학과 안내</h2>
+    <div class="grid">
+      <div class="card"><h3>[학과명 1]</h3><p>[학과 소개 입력]</p></div>
+      <div class="card"><h3>[학과명 2]</h3><p>[학과 소개 입력]</p></div>
+      <div class="card"><h3>[학과명 3]</h3><p>[학과 소개 입력]</p></div>
+      <div class="card"><h3>[학과명 4]</h3><p>[학과 소개 입력]</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="admission">
+  <div class="wrap">
+    <h2>입학 안내</h2>
+    <div class="grid">
+      <div class="card"><h3>수시 모집</h3><p>[모집 일정 입력]</p></div>
+      <div class="card"><h3>정시 모집</h3><p>[모집 일정 입력]</p></div>
+      <div class="card"><h3>등록금 안내</h3><p>[등록금 정보 입력]</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="notice" class="gray">
+  <div class="wrap">
+    <h2>공지사항</h2>
+    <ul class="notice">
+      <li><span>[공지 제목 예시 1]</span><span>2026.12.01</span></li>
+      <li><span>[공지 제목 예시 2]</span><span>2026.11.20</span></li>
+      <li><span>[공지 제목 예시 3]</span><span>2026.11.05</span></li>
+    </ul>
+  </div>
+</section>
+
+<section id="contact">
+  <div class="wrap contact">
+    <h2>찾아오시는 길</h2>
+    <p>주소: [학교 주소 입력]</p>
+    <p>대표전화: [전화번호 입력]</p>
+    <p>입학처 이메일: [이메일 입력]</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">© 영진전문대학교. All rights reserved.</div>
+</footer>
+
+</body>
+</html>
