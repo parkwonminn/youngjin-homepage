@@ -10,14 +10,18 @@
   a { color: inherit; text-decoration: none; }
   header { background: #0b3d91; color: #fff; position: sticky; top: 0; z-index: 10; }
   .wrap { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
-  .top { display: flex; justify-content: space-between; align-items: center; height: 70px; }
+  .top { display: flex; justify-content: space-between; align-items: center; height: 70px; gap: 16px; }
   .logo { font-size: 22px; font-weight: 700; }
   nav ul { display: flex; list-style: none; gap: 24px; }
   nav a:hover { text-decoration: underline; }
+  .auth-area { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+  .auth-area .welcome { opacity: .9; }
+  .btn-small { background: #fff; color: #0b3d91; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 14px; }
+  .btn-small.ghost { background: transparent; color: #fff; border: 1px solid #fff; }
   .hero { background: linear-gradient(135deg, #0b3d91, #1e6fd9); color: #fff; padding: 110px 0; text-align: center; }
   .hero h1 { font-size: 40px; margin-bottom: 16px; }
   .hero p { font-size: 18px; opacity: .9; margin-bottom: 28px; }
-  .btn { display: inline-block; background: #fff; color: #0b3d91; padding: 12px 28px; border-radius: 6px; font-weight: 700; }
+  .btn { display: inline-block; background: #fff; color: #0b3d91; padding: 12px 28px; border-radius: 6px; font-weight: 700; border: none; cursor: pointer; font-size: 16px; }
   section { padding: 70px 0; }
   section h2 { font-size: 28px; margin-bottom: 28px; text-align: center; color: #0b3d91; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
@@ -28,6 +32,25 @@
   .gray { background: #f3f6fb; }
   .contact p { text-align: center; margin: 6px 0; }
   footer { background: #1b1f27; color: #bbb; padding: 30px 0; font-size: 14px; text-align: center; }
+
+  /* 로그인 모달 */
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
+  .modal-backdrop.open { display: flex; }
+  .modal { background: #fff; color: #222; border-radius: 12px; width: 100%; max-width: 380px; padding: 32px 28px; position: relative; }
+  .modal h2 { font-size: 22px; color: #0b3d91; text-align: center; margin-bottom: 20px; }
+  .modal-close { position: absolute; top: 12px; right: 16px; background: none; border: none; font-size: 24px; cursor: pointer; color: #888; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 14px; margin-bottom: 6px; font-weight: 600; }
+  .field input { width: 100%; padding: 11px 12px; border: 1px solid #ccd4e0; border-radius: 6px; font-size: 15px; }
+  .field input:focus { outline: none; border-color: #1e6fd9; }
+  .submit-btn { width: 100%; background: #0b3d91; color: #fff; border: none; padding: 12px; border-radius: 6px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 6px; }
+  .submit-btn:disabled { opacity: .6; cursor: wait; }
+  .form-msg { font-size: 14px; min-height: 20px; margin-top: 12px; text-align: center; }
+  .form-msg.error { color: #c62828; }
+  .form-msg.ok { color: #2e7d32; }
+  .switch { text-align: center; font-size: 14px; margin-top: 16px; color: #555; }
+  .switch button { background: none; border: none; color: #1e6fd9; font-weight: 700; cursor: pointer; font-size: 14px; }
+
   @media (max-width: 700px) { nav ul { display: none; } .hero h1 { font-size: 28px; } }
 </style>
 </head>
@@ -45,6 +68,16 @@
         <li><a href="#contact">찾아오시는 길</a></li>
       </ul>
     </nav>
+    <div class="auth-area">
+      <!-- 로그인 상태에 따라 아래 영역이 바뀝니다 -->
+      <div id="guest-area">
+        <button class="btn-small" id="open-login">로그인</button>
+      </div>
+      <div id="user-area" hidden>
+        <span class="welcome"><span id="user-email"></span> 님</span>
+        <button class="btn-small ghost" id="logout-btn">로그아웃</button>
+      </div>
+    </div>
   </div>
 </header>
 
@@ -113,6 +146,171 @@
 <footer>
   <div class="wrap">© 영진전문대학교. All rights reserved.</div>
 </footer>
+
+<!-- 로그인 / 회원가입 모달 -->
+<div class="modal-backdrop" id="login-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal">
+    <button class="modal-close" id="close-modal" aria-label="닫기">&times;</button>
+    <h2 id="modal-title">로그인</h2>
+    <form id="auth-form" novalidate>
+      <div class="field">
+        <label for="email">이메일</label>
+        <input type="email" id="email" name="email" placeholder="example@youngjin.ac.kr" required autocomplete="email">
+      </div>
+      <div class="field">
+        <label for="password">비밀번호</label>
+        <input type="password" id="password" name="password" placeholder="6자 이상" required minlength="6" autocomplete="current-password">
+      </div>
+      <div class="field" id="confirm-field" hidden>
+        <label for="password-confirm">비밀번호 확인</label>
+        <input type="password" id="password-confirm" name="passwordConfirm" autocomplete="new-password">
+      </div>
+      <button type="submit" class="submit-btn" id="submit-btn">로그인</button>
+      <div class="form-msg" id="form-msg" role="status"></div>
+    </form>
+    <div class="switch">
+      <span id="switch-text">계정이 없으신가요?</span>
+      <button type="button" id="switch-mode">회원가입</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ==========================================================
+   인증 모듈 (Supabase 연동 준비)
+   - 지금은 브라우저 localStorage로 동작하는 임시 구현입니다.
+   - Supabase 연동 시: AUTH_PROVIDER를 'supabase'로 바꾸고
+     SUPABASE_URL / SUPABASE_ANON_KEY 를 채운 뒤,
+     아래 Auth 객체의 메서드 내부만 supabase-js 호출로 교체하면 됩니다.
+   ========================================================== */
+const AUTH_PROVIDER = 'local';            // 'local' | 'supabase'
+const SUPABASE_URL = '';                  // 예: https://xxxx.supabase.co
+const SUPABASE_ANON_KEY = '';             // 공개용 anon 키 (service_role 키는 절대 넣지 말 것)
+
+const LocalAuth = {
+  _key: 'yj_users',
+  _sessionKey: 'yj_session',
+  _users() { return JSON.parse(localStorage.getItem(this._key) || '{}'); },
+  _saveUsers(u) { localStorage.setItem(this._key, JSON.stringify(u)); },
+  async signUp(email, password) {
+    const users = this._users();
+    if (users[email]) throw new Error('이미 가입된 이메일입니다.');
+    users[email] = { password }; // 실제 서비스에서는 평문 저장 금지 (Supabase가 해시 처리)
+    this._saveUsers(users);
+    localStorage.setItem(this._sessionKey, JSON.stringify({ email }));
+    return { email };
+  },
+  async signIn(email, password) {
+    const users = this._users();
+    if (!users[email] || users[email].password !== password) {
+      throw new Error('이메일 또는 비밀번호가 올바르지 않습니다.');
+    }
+    localStorage.setItem(this._sessionKey, JSON.stringify({ email }));
+    return { email };
+  },
+  async signOut() { localStorage.removeItem(this._sessionKey); },
+  async getUser() {
+    const s = localStorage.getItem(this._sessionKey);
+    return s ? JSON.parse(s) : null;
+  }
+};
+
+const SupabaseAuth = {
+  // TODO: supabase-js 로드 후 client 생성
+  // const client = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  async signUp(email, password) { throw new Error('Supabase 연동 전입니다.'); },
+  async signIn(email, password) { throw new Error('Supabase 연동 전입니다.'); },
+  async signOut() { throw new Error('Supabase 연동 전입니다.'); },
+  async getUser() { return null; }
+};
+
+const Auth = AUTH_PROVIDER === 'supabase' ? SupabaseAuth : LocalAuth;
+
+/* ==========================================================
+   UI 로직
+   ========================================================== */
+const $ = (id) => document.getElementById(id);
+let mode = 'login'; // 'login' | 'signup'
+
+function openModal(m = 'login') {
+  setMode(m);
+  $('form-msg').textContent = '';
+  $('form-msg').className = 'form-msg';
+  $('login-modal').classList.add('open');
+  $('email').focus();
+}
+function closeModal() { $('login-modal').classList.remove('open'); }
+
+function setMode(m) {
+  mode = m;
+  const isSignup = m === 'signup';
+  $('modal-title').textContent = isSignup ? '회원가입' : '로그인';
+  $('submit-btn').textContent = isSignup ? '가입하기' : '로그인';
+  $('confirm-field').hidden = !isSignup;
+  $('password-confirm').required = isSignup;
+  $('password').autocomplete = isSignup ? 'new-password' : 'current-password';
+  $('switch-text').textContent = isSignup ? '이미 계정이 있으신가요?' : '계정이 없으신가요?';
+  $('switch-mode').textContent = isSignup ? '로그인' : '회원가입';
+}
+
+function showMsg(text, type) {
+  $('form-msg').textContent = text;
+  $('form-msg').className = 'form-msg ' + (type || '');
+}
+
+function renderUser(user) {
+  const loggedIn = !!user;
+  $('guest-area').hidden = loggedIn;
+  $('user-area').hidden = !loggedIn;
+  $('user-email').textContent = loggedIn ? user.email : '';
+}
+
+function validate(email, password, confirm) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return '올바른 이메일 형식을 입력해 주세요.';
+  if (password.length < 6) return '비밀번호는 6자 이상이어야 합니다.';
+  if (mode === 'signup' && password !== confirm) return '비밀번호가 일치하지 않습니다.';
+  return null;
+}
+
+$('open-login').addEventListener('click', () => openModal('login'));
+$('close-modal').addEventListener('click', closeModal);
+$('login-modal').addEventListener('click', (e) => { if (e.target.id === 'login-modal') closeModal(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+$('switch-mode').addEventListener('click', () => { setMode(mode === 'login' ? 'signup' : 'login'); showMsg('', ''); });
+
+$('auth-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = $('email').value.trim().toLowerCase();
+  const password = $('password').value;
+  const confirm = $('password-confirm').value;
+
+  const error = validate(email, password, confirm);
+  if (error) { showMsg(error, 'error'); return; }
+
+  const btn = $('submit-btn');
+  btn.disabled = true;
+  try {
+    const user = mode === 'signup'
+      ? await Auth.signUp(email, password)
+      : await Auth.signIn(email, password);
+    renderUser(user);
+    closeModal();
+    e.target.reset();
+  } catch (err) {
+    showMsg(err.message, 'error');
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$('logout-btn').addEventListener('click', async () => {
+  await Auth.signOut();
+  renderUser(null);
+});
+
+// 페이지 로드 시 기존 로그인 상태 복원
+Auth.getUser().then(renderUser);
+</script>
 
 </body>
 </html>
