@@ -175,17 +175,16 @@
   </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 /* ==========================================================
-   인증 모듈 (Supabase 연동 준비)
-   - 지금은 브라우저 localStorage로 동작하는 임시 구현입니다.
-   - Supabase 연동 시: AUTH_PROVIDER를 'supabase'로 바꾸고
-     SUPABASE_URL / SUPABASE_ANON_KEY 를 채운 뒤,
-     아래 Auth 객체의 메서드 내부만 supabase-js 호출로 교체하면 됩니다.
+   인증 모듈
+   - SUPABASE_ANON_KEY(publishable 키)가 있으면 Supabase Auth 사용
+   - 키가 없으면 localStorage 임시 모드
    ========================================================== */
-const AUTH_PROVIDER = 'local';            // 'local' | 'supabase'
-const SUPABASE_URL = '';                  // 예: https://xxxx.supabase.co
-const SUPABASE_ANON_KEY = '';             // 공개용 anon 키 (service_role 키는 절대 넣지 말 것)
+const SUPABASE_URL = 'https://yhylstqjturkbboqeftq.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_uKD-SABWOD7cYJFvg0sOLw_JyalsiX7'; // 공개용 키 (service_role 키는 절대 넣지 말 것)
+const AUTH_PROVIDER = (window.supabase && SUPABASE_ANON_KEY.startsWith('sb_publishable_')) ? 'supabase' : 'local';
 
 const LocalAuth = {
   _key: 'yj_users',
@@ -195,7 +194,7 @@ const LocalAuth = {
   async signUp(email, password) {
     const users = this._users();
     if (users[email]) throw new Error('이미 가입된 이메일입니다.');
-    users[email] = { password }; // 실제 서비스에서는 평문 저장 금지 (Supabase가 해시 처리)
+    users[email] = { password };
     this._saveUsers(users);
     localStorage.setItem(this._sessionKey, JSON.stringify({ email }));
     return { email };
@@ -216,12 +215,29 @@ const LocalAuth = {
 };
 
 const SupabaseAuth = {
-  // TODO: supabase-js 로드 후 client 생성
-  // const client = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  async signUp(email, password) { throw new Error('Supabase 연동 전입니다.'); },
-  async signIn(email, password) { throw new Error('Supabase 연동 전입니다.'); },
-  async signOut() { throw new Error('Supabase 연동 전입니다.'); },
-  async getUser() { return null; }
+  client: AUTH_PROVIDER === 'supabase' ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null,
+  async signUp(email, password) {
+    const { data, error } = await this.client.auth.signUp({ email, password });
+    if (error) throw new Error(this._msg(error));
+    if (!data.session) throw new Error('가입 완료! 이메일 인증 후 로그인해 주세요.');
+    return { email: data.user.email };
+  },
+  async signIn(email, password) {
+    const { data, error } = await this.client.auth.signInWithPassword({ email, password });
+    if (error) throw new Error(this._msg(error));
+    return { email: data.user.email };
+  },
+  async signOut() { await this.client.auth.signOut(); },
+  async getUser() {
+    const { data } = await this.client.auth.getSession();
+    return data.session ? { email: data.session.user.email } : null;
+  },
+  _msg(e) {
+    if (/invalid login/i.test(e.message)) return '이메일 또는 비밀번호가 올바르지 않습니다.';
+    if (/already registered/i.test(e.message)) return '이미 가입된 이메일입니다.';
+    if (/not confirmed/i.test(e.message)) return '이메일 인증이 필요합니다.';
+    return e.message;
+  }
 };
 
 const Auth = AUTH_PROVIDER === 'supabase' ? SupabaseAuth : LocalAuth;
