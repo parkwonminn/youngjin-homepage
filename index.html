@@ -51,6 +51,27 @@
   .switch { text-align: center; font-size: 14px; margin-top: 16px; color: #555; }
   .switch button { background: none; border: none; color: #1e6fd9; font-weight: 700; cursor: pointer; font-size: 14px; }
 
+  [hidden] { display: none !important; }
+  .board-notice { background: #fff3cd; padding: 14px; border-radius: 6px; text-align: center; }
+  .board-table { width: 100%; border-collapse: collapse; background: #fff; }
+  .board-table th, .board-table td { padding: 12px 10px; border-bottom: 1px solid #e3e8f0; text-align: center; font-size: 15px; }
+  .board-table td:nth-child(2) { text-align: left; }
+  .board-table thead th { background: #0b3d91; color: #fff; }
+  .board-table tr.row { cursor: pointer; }
+  .board-table tr.row:hover { background: #eef4fc; }
+  .board-actions { display: flex; gap: 8px; justify-content: flex-end; margin: 12px 0; }
+  .btn-small-dark { background: #0b3d91; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 700; font-size: 14px; }
+  .btn-small-danger { background: #c62828; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 700; font-size: 14px; }
+  .link-btn { background: none; border: none; color: #1e6fd9; cursor: pointer; font-size: 14px; }
+  #board-detail h3 { font-size: 22px; margin: 8px 0; }
+  .meta, .c-meta { font-size: 13px; color: #777; }
+  #d-content { white-space: pre-wrap; background: #fff; padding: 20px; border-radius: 8px; min-height: 120px; margin: 12px 0; }
+  .comments { list-style: none; background: #fff; border-radius: 8px; margin-bottom: 12px; }
+  .comments li { padding: 12px 16px; border-bottom: 1px solid #eee; }
+  #comment-form { display: flex; gap: 8px; align-items: flex-start; }
+  #comment-form textarea { flex: 1; min-height: 60px; }
+  #board-form input, #board-form textarea, #comment-form textarea { width: 100%; padding: 10px; border: 1px solid #ccd4e0; border-radius: 6px; font-size: 15px; font-family: inherit; margin-bottom: 10px; }
+  #board-form textarea { min-height: 200px; }
   @media (max-width: 700px) { nav ul { display: none; } .hero h1 { font-size: 28px; } }
 </style>
 </head>
@@ -65,6 +86,7 @@
         <li><a href="#academics">학과안내</a></li>
         <li><a href="#admission">입학안내</a></li>
         <li><a href="#notice">공지사항</a></li>
+        <li><a href="#board">게시판</a></li>
         <li><a href="#contact">찾아오시는 길</a></li>
       </ul>
     </nav>
@@ -140,6 +162,47 @@
     <p>주소: [학교 주소 입력]</p>
     <p>대표전화: [전화번호 입력]</p>
     <p>입학처 이메일: [이메일 입력]</p>
+  </div>
+</section>
+
+<section id="board" class="gray">
+  <div class="wrap">
+    <h2>게시판</h2>
+    <div id="board-notice" class="board-notice" hidden>게시판은 Supabase 연동 후 사용할 수 있습니다.</div>
+    <div id="board-list">
+      <div class="board-actions"><button class="btn-small-dark" id="write-btn" hidden>글쓰기</button></div>
+      <table class="board-table">
+        <thead><tr><th>번호</th><th>제목</th><th>작성자</th><th>작성일</th></tr></thead>
+        <tbody id="board-list-body"></tbody>
+      </table>
+    </div>
+    <div id="board-detail" hidden>
+      <button class="link-btn" id="back-list">← 목록으로</button>
+      <h3 id="d-title"></h3>
+      <div class="meta" id="d-meta"></div>
+      <div id="d-content"></div>
+      <div class="board-actions" id="d-owner" hidden>
+        <button class="btn-small-dark" id="edit-btn">수정</button>
+        <button class="btn-small-danger" id="delete-btn">삭제</button>
+      </div>
+      <h4>댓글 <span id="c-count"></span></h4>
+      <ul class="comments" id="c-list"></ul>
+      <form id="comment-form" hidden>
+        <textarea id="c-input" maxlength="2000" placeholder="댓글을 입력하세요"></textarea>
+        <button type="submit" class="btn-small-dark">댓글 등록</button>
+      </form>
+    </div>
+    <div id="board-form" hidden>
+      <h3 id="f-title">글쓰기</h3>
+      <form id="post-form">
+        <input id="p-title" maxlength="200" placeholder="제목" required>
+        <textarea id="p-content" maxlength="10000" placeholder="내용" required></textarea>
+        <div class="board-actions">
+          <button type="button" class="btn-small-dark" id="cancel-form">취소</button>
+          <button type="submit" class="btn-small-dark">저장</button>
+        </div>
+      </form>
+    </div>
   </div>
 </section>
 
@@ -279,6 +342,7 @@ function renderUser(user) {
   $('guest-area').hidden = loggedIn;
   $('user-area').hidden = !loggedIn;
   $('user-email').textContent = loggedIn ? user.email : '';
+  Board.refresh();
 }
 
 function validate(email, password, confirm) {
@@ -322,6 +386,133 @@ $('auth-form').addEventListener('submit', async (e) => {
 $('logout-btn').addEventListener('click', async () => {
   await Auth.signOut();
   renderUser(null);
+});
+
+/* ==========================================================
+   게시판 (posts / comments, Supabase)
+   ========================================================== */
+const Board = (() => {
+  const sb = AUTH_PROVIDER === 'supabase' ? SupabaseAuth.client : null;
+  let me = null;     // { id } 로그인한 사용자
+  let post = null;   // 현재 보고 있는 글 (수정 시 사용)
+
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmt = (d) => new Date(d).toLocaleString('ko-KR');
+  const show = (id) => ['board-list', 'board-detail', 'board-form'].forEach((v) => { $(v).hidden = v !== id; });
+
+  async function names(ids) {
+    const uniq = [...new Set(ids)];
+    if (!uniq.length) return {};
+    const { data } = await sb.from('profile_names').select('id,display_name').in('id', uniq);
+    return Object.fromEntries((data || []).map((r) => [r.id, r.display_name]));
+  }
+
+  async function refresh() {
+    if (!sb) {
+      $('board-notice').hidden = false;
+      show(null);
+      return;
+    }
+    $('board-notice').hidden = true;
+    const { data } = await sb.auth.getUser();
+    me = data.user ? { id: data.user.id } : null;
+    $('write-btn').hidden = !me;
+    list();
+  }
+
+  async function list() {
+    show('board-list');
+    const body = $('board-list-body');
+    const { data, error } = await sb.from('posts').select('id,title,author_id,created_at').order('created_at', { ascending: false });
+    if (error) { body.innerHTML = `<tr><td colspan="4">불러오기 실패: ${esc(error.message)}</td></tr>`; return; }
+    if (!data.length) { body.innerHTML = '<tr><td colspan="4">아직 글이 없습니다.</td></tr>'; return; }
+    const nm = await names(data.map((p) => p.author_id));
+    body.innerHTML = data.map((p, i) => `<tr class="row" data-id="${p.id}"><td>${data.length - i}</td><td>${esc(p.title)}</td><td>${esc(nm[p.author_id] || '알수없음')}</td><td>${new Date(p.created_at).toLocaleDateString('ko-KR')}</td></tr>`).join('');
+  }
+
+  async function open(id) {
+    const { data: p, error } = await sb.from('posts').select('*').eq('id', id).single();
+    if (error) { alert('글을 불러올 수 없습니다.'); return list(); }
+    post = p;
+    show('board-detail');
+    const { data: cs } = await sb.from('comments').select('*').eq('post_id', id).order('created_at');
+    const comments = cs || [];
+    const nm = await names([p.author_id, ...comments.map((c) => c.author_id)]);
+    $('d-title').textContent = p.title;
+    $('d-meta').textContent = `${nm[p.author_id] || '알수없음'} · ${fmt(p.created_at)}${p.updated_at !== p.created_at ? ' (수정됨)' : ''}`;
+    $('d-content').textContent = p.content;
+    $('d-owner').hidden = !(me && me.id === p.author_id);
+    $('comment-form').hidden = !me;
+    $('c-count').textContent = `(${comments.length})`;
+    $('c-list').innerHTML = comments.length
+      ? comments.map((c) => `<li><div class="c-meta">${esc(nm[c.author_id] || '알수없음')} · ${fmt(c.created_at)}${me && me.id === c.author_id ? ` <button class="link-btn c-del" data-id="${c.id}">삭제</button>` : ''}</div><div>${esc(c.content)}</div></li>`).join('')
+      : '<li>댓글이 없습니다.</li>';
+  }
+
+  function openForm(p) {
+    post = p || null;
+    $('f-title').textContent = p ? '글 수정' : '글쓰기';
+    $('p-title').value = p ? p.title : '';
+    $('p-content').value = p ? p.content : '';
+    show('board-form');
+  }
+
+  async function savePost(e) {
+    e.preventDefault();
+    const title = $('p-title').value.trim();
+    const content = $('p-content').value.trim();
+    if (!title || !content) { alert('제목과 내용을 입력해 주세요.'); return; }
+    const res = post
+      ? await sb.from('posts').update({ title, content }).eq('id', post.id).select().single()
+      : await sb.from('posts').insert({ title, content, author_id: me.id }).select().single();
+    if (res.error) { alert('저장 실패: ' + res.error.message); return; }
+    open(res.data.id);
+  }
+
+  async function deletePost() {
+    if (!post || !confirm('이 글을 삭제할까요?')) return;
+    const { error } = await sb.from('posts').delete().eq('id', post.id);
+    if (error) { alert('삭제 실패: ' + error.message); return; }
+    list();
+  }
+
+  async function addComment(e) {
+    e.preventDefault();
+    const content = $('c-input').value.trim();
+    if (!content) return;
+    const { error } = await sb.from('comments').insert({ post_id: post.id, author_id: me.id, content });
+    if (error) { alert('댓글 등록 실패: ' + error.message); return; }
+    $('c-input').value = '';
+    open(post.id);
+  }
+
+  async function delComment(id) {
+    if (!confirm('댓글을 삭제할까요?')) return;
+    const { error } = await sb.from('comments').delete().eq('id', id);
+    if (error) { alert('삭제 실패: ' + error.message); return; }
+    open(post.id);
+  }
+
+  return {
+    refresh, list, open, openForm, savePost, deletePost, addComment, delComment,
+    get post() { return post; }
+  };
+})();
+
+$('write-btn').addEventListener('click', () => Board.openForm(null));
+$('board-list-body').addEventListener('click', (e) => {
+  const tr = e.target.closest('tr[data-id]');
+  if (tr) Board.open(tr.dataset.id);
+});
+$('back-list').addEventListener('click', () => Board.list());
+$('edit-btn').addEventListener('click', () => Board.openForm(Board.post));
+$('delete-btn').addEventListener('click', () => Board.deletePost());
+$('cancel-form').addEventListener('click', () => (Board.post ? Board.open(Board.post.id) : Board.list()));
+$('post-form').addEventListener('submit', (e) => Board.savePost(e));
+$('comment-form').addEventListener('submit', (e) => Board.addComment(e));
+$('c-list').addEventListener('click', (e) => {
+  const b = e.target.closest('.c-del');
+  if (b) Board.delComment(b.dataset.id);
 });
 
 // 페이지 로드 시 기존 로그인 상태 복원
